@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr.Myland POS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; margin: 0; padding: 0; background: #f1f5f9; height: 100vh; overflow: hidden; display: flex; }
+        
+        /* === ฝั่งซ้าย: สินค้า === */
+        .product-panel { 
+            width: 65%; 
+            padding: 25px; 
+            overflow-y: auto; 
+            border-right: 1px solid #cbd5e1;
+            display: flex; flex-direction: column; gap: 20px;
+        }
+        
+        /* หัวข้อหมวดหมู่ */
+        .category-title { 
+            font-size: 1.1em; font-weight: 700; color: #475569; margin-bottom: 10px; 
+            display: flex; align-items: center; gap: 10px;
+            background: #fff; padding: 8px 15px; border-radius: 8px; width: fit-content;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        }
+        .category-title i { color: #2563eb; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        
+        /* การ์ดสินค้า */
+        .btn-prod { 
+            background: white; border: none; padding: 15px; border-radius: 12px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; text-align: center; 
+            transition: all 0.2s; position: relative; height: 120px; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border: 2px solid transparent;
+        }
+        .btn-prod:hover { transform: translateY(-5px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); border-color: #bfdbfe; }
+        .btn-prod:active { transform: scale(0.95); }
+        .btn-prod h4 { margin: 8px 0; font-size: 0.95em; color: #334155; font-weight: 600; line-height: 1.3; }
+        .btn-prod .price { color: #2563eb; font-weight: 800; font-size: 1.1em; background: #eff6ff; padding: 2px 10px; border-radius: 20px; }
+        .stock-badge { position: absolute; top: 5px; right: 5px; background: #ef4444; color: white; font-size: 0.7em; padding: 2px 6px; border-radius: 4px; }
+
+        /* แยกสีหมวดหมู่ */
+        .cat-ticket .btn-prod { border-bottom: 4px solid #10b981; } 
+        .cat-rental .btn-prod { border-bottom: 4px solid #3b82f6; } 
+        .cat-bait .btn-prod { border-bottom: 4px solid #f59e0b; } 
+        .cat-fish .btn-prod { border-bottom: 4px solid #8b5cf6; }
+
+        /* === ฝั่งขวา: ตะกร้า & ประวัติ === */
+        .sidebar-right {
+            width: 35%;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        /* Tabs หัวข้อ */
+        .tab-header { display: flex; border-bottom: 1px solid #e2e8f0; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: #f8fafc; cursor: pointer; font-weight: bold; color: #64748b; font-size: 1em; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .tab-btn:hover { background: #f1f5f9; }
+        .tab-btn.active { background: white; color: #2563eb; border-bottom: 3px solid #2563eb; }
+
+        /* พื้นที่เนื้อหา */
+        .tab-content { flex: 1; overflow: hidden; display: none; flex-direction: column; }
+        .tab-content.active { display: flex; }
+
+        /* 1. หน้าตะกร้า */
+        .cart-list { flex: 1; overflow-y: auto; padding: 20px; }
+        .cart-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 12px; margin-bottom: 8px; border-radius: 8px;
+            border: 1px solid #e2e8f0; background: #fff; transition: 0.2s;
+        }
+        .cart-item:hover { background: #f8fafc; border-color: #cbd5e1; }
+        
+        .total-section { padding: 20px; background: #1e293b; color: white; border-top-left-radius: 20px; border-top-right-radius: 20px; }
+        .total-row { display: flex; justify-content: space-between; font-size: 1.5em; font-weight: bold; margin-bottom: 15px; }
+        
+        .btn-pay { width: 100%; padding: 15px; background: #10b981; color: white; border: none; border-radius: 10px; font-size: 1.2em; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        .btn-pay:hover { background: #059669; transform: translateY(-2px); }
+        .btn-clear { width: 100%; margin-top: 10px; background: rgba(255,255,255,0.1); color: #cbd5e1; border: none; padding: 10px; border-radius: 10px; cursor: pointer; transition: 0.2s; }
+        .btn-clear:hover { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+        /* 2. หน้าประวัติ */
+        .history-list { flex: 1; overflow-y: auto; padding: 15px; background: #f8fafc; }
+        .history-card { 
+            background: white; padding: 15px; margin-bottom: 10px; border-radius: 10px; 
+            border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: 0.2s; position: relative;
+        }
+        .history-card.void { opacity: 0.6; background: #fff1f2; border-color: #fca5a5; }
+        
+        .history-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.85em; color: #64748b; }
+        .history-body { display: flex; justify-content: space-between; align-items: center; }
+        .history-amount { font-size: 1.2em; font-weight: bold; color: #1e293b; }
+        .history-desc { font-size: 0.9em; color: #475569; margin-top: 5px; }
+        
+        .badge-void { background: #ef4444; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; display: inline-block; margin-top: 5px; }
+        .btn-void { background: #fff; border: 1px solid #ef4444; color: #ef4444; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85em; transition: 0.2s; font-weight: 600; }
+        .btn-void:hover { background: #ef4444; color: white; }
+
+        .empty-state { text-align: center; margin-top: 50px; color: #94a3b8; }
+        .empty-state i { font-size: 3em; margin-bottom: 10px; opacity: 0.3; }
+
+    </style>
+</head>
+<body>
+
+    <div class="product-panel">
+        
+        <div class="category-group">
+            <div class="category-title"><i class="fas fa-ticket-alt"></i> บัตรค่าเข้า</div>
+            <div class="grid cat-ticket" id="gridTicket"></div>
+        </div>
+
+        <div class="category-group">
+            <div class="category-title"><i class="fas fa-tools"></i> เช่าอุปกรณ์</div>
+            <div class="grid cat-rental" id="gridRental"></div>
+        </div>
+
+        <div class="category-group">
+            <div class="category-title"><i class="fas fa-cookie-bite"></i> เหยื่อและหัวเชื้อ</div>
+            <div class="grid cat-bait" id="gridBait"></div>
+        </div>
+
+        <div class="category-group">
+            <div class="category-title"><i class="fas fa-balance-scale"></i> ขายปลาออก</div>
+            <div class="grid cat-fish">
+                <button class="btn-prod" onclick="addCustomFish('ปลานิล', 80)"><h4>ปลานิล</h4><div class="price">80-100</div></button>
+                <button class="btn-prod" onclick="addCustomFish('ปลาสวาย', 50)"><h4>ปลาสวาย</h4><div class="price">50-70</div></button>
+                <button class="btn-prod" onclick="addCustomFish('ปลาช่อน', 160)"><h4>ปลาช่อน</h4><div class="price">160+</div></button>
+                <button class="btn-prod" onclick="addCustomFish('ปลาอื่นๆ', 0)"><h4>ปลาอื่นๆ</h4><div class="price">ระบุเอง</div></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-right">
+        <div class="tab-header">
+            <button class="tab-btn active" onclick="switchTab('cart', this)"><i class="fas fa-shopping-cart"></i> คิดเงิน</button>
+            <button class="tab-btn" onclick="switchTab('history', this)"><i class="fas fa-history"></i> ประวัติ/ยกเลิก</button>
+        </div>
+
+        <div id="view-cart" class="tab-content active">
+            <div class="cart-list" id="cartList">
+                <div class="empty-state">
+                    <i class="fas fa-basket-shopping"></i><br>เลือกสินค้าฝั่งซ้าย
+                </div>
+            </div>
+            <div class="total-section">
+                <div class="total-row">
+                    <span>ยอดรวม</span>
+                    <span id="totalPrice">0 ฿</span>
+                </div>
+                <button class="btn-pay" onclick="checkout()"><i class="fas fa-money-bill-wave"></i> รับเงินสด</button>
+                <button class="btn-clear" onclick="clearCart()">ล้างตะกร้า</button>
+            </div>
+        </div>
+
+        <div id="view-history" class="tab-content">
+            <div style="padding:15px; background:white; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:bold; color:#334155;">รายการขายวันนี้</span>
+                <button onclick="loadHistory()" style="background:none; border:none; color:#2563eb; cursor:pointer; font-weight:bold;"><i class="fas fa-sync"></i> รีเฟรช</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="empty-state">กำลังโหลด...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+        let allProducts = [];
+        let allEquipment = [];
+
+        // --- โหลดสินค้า ---
+        async function loadProducts() {
+            try {
+                const res = await fetch('http://localhost:3000/api/products');
+                const data = await res.json();
+                allProducts = data.products;
+                allEquipment = data.equipment;
+                renderButtons();
+            } catch(e) { console.error("เชื่อมต่อ Server ไม่ได้", e); }
+        }
+
+        function renderButtons() {
+            // เคลียร์พื้นที่เก่าก่อนวาดใหม่ (แก้ปัญหาปุ่มซ้อน)
+            const targets = { 'ticket': 'gridTicket', 'rental': 'gridRental', 'bait': 'gridBait', 'fish': 'gridFish' };
+            for (let key in targets) {
+                const el = document.getElementById(targets[key]);
+                if (el) el.innerHTML = ''; 
+            }
+
+            // 1. วาดปุ่มสินค้า (Products)
+            allProducts.forEach(p => {
+                if(!targets[p.category]) return;
+                
+                // ตรวจสอบราคา ถ้าไม่มีให้เป็น 0
+                const displayPrice = p.price ? Number(p.price).toLocaleString() : '0';
+
+                const btn = `
+                    <button class="btn-prod" onclick="addToCart('${p.name}', ${p.price}, '${p.category}')">
+                        <h4>${p.name}</h4>
+                        <div class="price">${displayPrice} ฿</div>
+                    </button>`;
+                
+                const el = document.getElementById(targets[p.category]);
+                if(el) el.innerHTML += btn;
+            });
+
+            // 2. วาดปุ่มอุปกรณ์เช่า (Equipment)
+            allEquipment.forEach(e => {
+                const rentPrice = 100; // ราคาเช่ามาตรฐาน
+                const btn = `
+                    <button class="btn-prod" onclick="addToCart('${e.name}', ${rentPrice}, 'rental')" ${e.available_qty <= 0 ? 'disabled style="opacity:0.5"' : ''}>
+                        <h4>${e.name}</h4>
+                        <div class="price">${rentPrice} ฿</div>
+                        <span class="stock-badge" style="background:${e.available_qty>0?'#10b981':'#ef4444'}">${e.available_qty}</span>
+                    </button>`;
+                document.getElementById('gridRental').innerHTML += btn;
+            });
+
+            // 3. วาดปุ่มปลา (แบบกำหนดเอง)
+            // ถ้าตารางปลายังว่าง ให้ใส่ปุ่ม Default ไว้ก่อน
+            const fishGrid = document.querySelector('.grid.cat-fish');
+            if(fishGrid.innerHTML.trim() === "") {
+                fishGrid.innerHTML = `
+                    <button class="btn-prod" onclick="addCustomFish('ปลานิล', 80)"><h4>ปลานิล</h4><div class="price">80-100</div></button>
+                    <button class="btn-prod" onclick="addCustomFish('ปลาสวาย', 50)"><h4>ปลาสวาย</h4><div class="price">50-70</div></button>
+                    <button class="btn-prod" onclick="addCustomFish('ปลาช่อน', 160)"><h4>ปลาช่อน</h4><div class="price">160+</div></button>
+                    <button class="btn-prod" onclick="addCustomFish('ปลาอื่นๆ', 0)"><h4>ปลาอื่นๆ</h4><div class="price">ระบุเอง</div></button>
+                `;
+            }
+        }
+
+        // --- ระบบตะกร้า ---
+        function addToCart(name, price, cat) {
+            const exist = cart.find(i => i.name === name);
+            if(exist) exist.qty++; else cart.push({ name, price, qty: 1, cat });
+            renderCart();
+        }
+        function addCustomFish(name, defPrice) {
+            let w = prompt(`น้ำหนัก ${name} (กก.):`, "1"); if(!w) return;
+            let p = prompt(`ราคาต่อ กก.:`, defPrice); if(!p) return;
+            let total = parseFloat(w) * parseFloat(p);
+            cart.push({ name: `${name} (${w}กก. @${p})`, price: total, qty: 1, cat: 'fish' });
+            renderCart();
+        }
+        function renderCart() {
+            const el = document.getElementById('cartList');
+            el.innerHTML = '';
+            let sum = 0;
+            cart.forEach((i, idx) => {
+                sum += i.price * i.qty;
+                el.innerHTML += `
+                    <div class="cart-item">
+                        <div>
+                            <div style="font-weight:600; color:#334155;">${i.name}</div>
+                            <div style="font-size:0.85em; color:#64748b;">${i.price.toLocaleString()} x ${i.qty}</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-weight:bold; color:#1e293b;">${(i.price * i.qty).toLocaleString()}</span>
+                            <i class="fas fa-times" style="color:#ef4444; cursor:pointer;" onclick="cart.splice(${idx},1);renderCart()"></i>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('totalPrice').innerText = sum.toLocaleString() + ' ฿';
+            if(cart.length === 0) el.innerHTML = '<div class="empty-state"><i class="fas fa-basket-shopping"></i><br>เลือกสินค้าฝั่งซ้าย</div>';
+        }
+        function clearCart() { if(confirm('ล้างตะกร้า?')) { cart = []; renderCart(); } }
+
+        // --- เช็คบิล ---
+        async function checkout() {
+            if(cart.length === 0) return alert('ตะกร้าว่างเปล่า');
+            let sum = cart.reduce((a,b) => a + (b.price*b.qty), 0);
+            if(!confirm(`ยืนยันรับเงิน ${sum.toLocaleString()} บาท?`)) return;
+
+            await fetch('http://localhost:3000/api/checkout', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ items: cart, total: sum, paymentMethod: 'เงินสด' })
+            });
+            
+            alert('✅ รับเงินเรียบร้อย');
+            cart = []; renderCart();
+            // ถ้าหน้าประวัติเปิดอยู่ ให้รีเฟรชประวัติ
+            if(document.getElementById('view-history').classList.contains('active')) loadHistory();
+        }
+
+        // --- ระบบประวัติ & ยกเลิกบิล ---
+        function switchTab(tabName, btn) {
+            // ซ่อนทุกแท็บ
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            // โชว์แท็บที่เลือก
+            document.getElementById('view-'+tabName).classList.add('active');
+            btn.classList.add('active');
+            
+            if(tabName === 'history') loadHistory();
+        }
+
+        async function loadHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '<div class="empty-state">กำลังโหลด...</div>';
+            
+            try {
+                const res = await fetch('http://localhost:3000/api/pos/bills-today');
+                const data = await res.json();
+                
+                list.innerHTML = '';
+                if(data.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><br>วันนี้ยังไม่มีบิล</div>';
+                    return;
+                }
+
+                data.forEach(bill => {
+                    const time = new Date(bill.created_at).toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
+                    const isVoid = bill.status === 'void';
+                    
+                    const statusBadge = isVoid 
+                        ? `<span class="badge-void"><i class="fas fa-ban"></i> ยกเลิก: ${bill.void_reason}</span>` 
+                        : `<span style="color:#10b981; font-size:0.8em; font-weight:600;"><i class="fas fa-check-circle"></i> สำเร็จ</span>`;
+                    
+                    const actionBtn = isVoid 
+                        ? '' 
+                        : `<button class="btn-void" onclick="voidBill(${bill.id})">ยกเลิกบิล</button>`;
+                    
+                    list.innerHTML += `
+                        <div class="history-card ${isVoid ? 'void' : ''}">
+                            <div class="history-header">
+                                <span><i class="far fa-clock"></i> ${time}</span>
+                                <span>#${bill.id}</span>
+                            </div>
+                            <div class="history-body">
+                                <div>
+                                    <div class="history-amount">${Number(bill.amount).toLocaleString()} ฿</div>
+                                    <div class="history-desc">${bill.description.substring(0, 35)}...</div>
+                                    ${statusBadge}
+                                </div>
+                                <div>${actionBtn}</div>
+                            </div>
+                        </div>`;
+                });
+            } catch(e) {
+                list.innerHTML = '<div class="empty-state">โหลดข้อมูลไม่สำเร็จ</div>';
+            }
+        }
+
+        async function voidBill(id) {
+            const reason = prompt("⚠️ กรุณาระบุสาเหตุที่ยกเลิกบิล (เช่น คิดเงินผิด, ลูกค้าคืนของ):");
+            if(!reason) return;
+
+            await fetch('http://localhost:3000/api/pos/void', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, reason })
+            });
+            
+            alert('ยกเลิกบิลเรียบร้อย');
+            loadHistory();
+        }
+
+        // เริ่มต้นโหลดสินค้า
+        loadProducts();
+    </script>
+</body>
+</html>

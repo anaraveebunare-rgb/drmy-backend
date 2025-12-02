@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบัญชี - Dr.Myland</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f1f5f9; padding: 20px; color: #334155; }
+        .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1.8fr; gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h3 { margin-top: 0; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        
+        /* Form Styles */
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.9em; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        
+        /* Tabs for Expense Type */
+        .exp-tabs { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+        .exp-tab { 
+            padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 20px; cursor: pointer; 
+            font-size: 0.9em; background: #fff; transition: 0.2s;
+        }
+        .exp-tab.active { background: #ef4444; color: white; border-color: #ef4444; }
+        .exp-tab:hover:not(.active) { background: #fef2f2; }
+
+        /* Summary Boxes */
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .sum-box { padding: 15px; border-radius: 8px; color: white; text-align: center; }
+        .bg-green { background: #10b981; } .bg-red { background: #ef4444; } .bg-blue { background: #3b82f6; }
+        .big-num { font-size: 1.8em; font-weight: bold; display: block; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+        .btn-save { width: 100%; padding: 12px; background: #ef4444; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-save:hover { background: #dc2626; }
+        
+        /* Dynamic Fields */
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="left-col">
+        <div class="card">
+            <h3>💸 บันทึกรายจ่ายละเอียด</h3>
+            
+            <div class="exp-tabs">
+                <div class="exp-tab active" onclick="setMode('general')">🧾 ใบเสร็จทั่วไป</div>
+                <div class="exp-tab" onclick="setMode('transport')">🚚 ค่าขนส่ง/อื่นๆ</div>
+                <div class="exp-tab" onclick="setMode('fish_food')">🍱 อาหารปลา</div>
+                <div class="exp-tab" onclick="setMode('investment')">🏗️ ลงทุนเพิ่ม</div>
+                <div class="exp-tab" onclick="setMode('buy_fish')" style="border-color:#2563eb; color:#2563eb;">🐟 ซื้อปลาเข้าบ่อ</div>
+            </div>
+
+            <div id="formArea">
+                <div class="form-group field-general">
+                    <label>ชื่อร้านค้า</label>
+                    <input type="text" id="storeName" placeholder="เช่น ร้านป้าแจ่ม">
+                </div>
+
+                <div class="form-group field-buy_fish hidden">
+                    <label>ชนิดปลา</label>
+                    <select id="fishSelect"><option>Loading...</option></select>
+                </div>
+
+                <div class="form-group">
+                    <label>รายการ / ชื่อสินค้า</label>
+                    <input type="text" id="itemName" placeholder="เช่น น้ำยาล้างจาน">
+                </div>
+
+                <div class="form-group field-ref">
+                    <label>เลขที่ใบเสร็จ / ใบส่งของ</label>
+                    <input type="text" id="refNo" placeholder="ระบุเลขที่เอกสาร (ถ้ามี)">
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label id="lblQty">จำนวน</label>
+                        <input type="number" id="qty" placeholder="0">
+                    </div>
+                    <div class="form-group field-unit" style="flex:1;">
+                        <label>หน่วยนับ</label>
+                        <input type="text" id="unit" placeholder="ชิ้น/อัน/ถุง">
+                    </div>
+                </div>
+
+                <div class="form-group field-buy_fish hidden">
+                    <label>น้ำหนักรวม (กก.) *สำคัญสำหรับสต็อก</label>
+                    <input type="number" id="fishWeight" placeholder="เช่น 500 กก.">
+                </div>
+
+                <div class="form-group">
+                    <label style="color:#ef4444;">จำนวนเงิน (บาท)</label>
+                    <input type="number" id="amount" placeholder="0.00" style="border-color:#ef4444; font-weight:bold;">
+                </div>
+
+                <button class="btn-save" onclick="saveExpense()">บันทึกรายจ่าย</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-col">
+        <div class="summary-grid">
+            <div class="sum-box bg-green">
+                <span>รายรับวันนี้</span><span id="sumIncome" class="big-num">0</span>
+            </div>
+            <div class="sum-box bg-red">
+                <span>รายจ่ายวันนี้</span><span id="sumExpense" class="big-num">0</span>
+            </div>
+            <div class="sum-box bg-blue">
+                <span>คงเหลือ</span><span id="sumNet" class="big-num">0</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📜 ประวัติรายการล่าสุด</h3>
+            <table>
+                <thead><tr><th>เวลา</th><th>รายการ</th><th>ประเภท</th><th>เงิน</th></tr></thead>
+                <tbody id="historyTable"><tr><td colspan="4">Loading...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMode = 'general';
+
+    // โหลดรายชื่อปลาใส่ Dropdown
+    fetch('http://localhost:3000/api/fish').then(r=>r.json()).then(d=>{
+        const sel = document.getElementById('fishSelect');
+        sel.innerHTML = d.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+    });
+
+    function setMode(mode) {
+        currentMode = mode;
+        // เปลี่ยนสีปุ่ม Tab
+        document.querySelectorAll('.exp-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // ซ่อน/โชว์ฟิลด์ตามประเภท
+        document.querySelectorAll('.field-general, .field-unit, .field-ref, .field-buy_fish').forEach(e=>e.classList.add('hidden'));
+        
+        const lblQty = document.getElementById('lblQty');
+        const unitInput = document.getElementById('unit');
+
+        if(mode === 'general') {
+            document.querySelectorAll('.field-general, .field-unit, .field-ref').forEach(e=>e.classList.remove('hidden'));
+            lblQty.innerText = 'จำนวน';
+            unitInput.value = '';
+        } 
+        else if(mode === 'transport') {
+            document.querySelectorAll('.field-ref').forEach(e=>e.classList.remove('hidden'));
+            lblQty.innerText = 'จำนวน';
+        }
+        else if(mode === 'fish_food') {
+            lblQty.innerText = 'จำนวน (กก.)';
+            unitInput.value = 'กก.';
+        }
+        else if(mode === 'investment') {
+            lblQty.innerText = 'จำนวน';
+        }
+        else if(mode === 'buy_fish') {
+            document.querySelectorAll('.field-buy_fish').forEach(e=>e.classList.remove('hidden'));
+            lblQty.innerText = 'จำนวนตัว';
+            unitInput.value = 'ตัว';
+        }
+    }
+
+    async function saveExpense() {
+        const body = {
+            sub_type: currentMode,
+            store_name: document.getElementById('storeName').value,
+            item_name: document.getElementById('itemName').value,
+            ref_no: document.getElementById('refNo').value,
+            quantity: document.getElementById('qty').value,
+            unit: document.getElementById('unit').value,
+            amount: document.getElementById('amount').value,
+            // สำหรับปลา
+            fish_id: document.getElementById('fishSelect').value,
+            fish_weight: document.getElementById('fishWeight').value
+        };
+
+        if(!body.amount || !body.item_name) return alert('กรุณากรอกรายการและจำนวนเงิน');
+
+        if(confirm('ยืนยันบันทึกรายจ่าย?')) {
+            const res = await fetch('http://localhost:3000/api/finance/expense', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            if(res.ok) {
+                alert('บันทึกเรียบร้อย');
+                // Clear form
+                document.getElementById('storeName').value = '';
+                document.getElementById('itemName').value = '';
+                document.getElementById('refNo').value = '';
+                document.getElementById('qty').value = '';
+                document.getElementById('amount').value = '';
+                document.getElementById('fishWeight').value = '';
+                loadSummary();
+                loadHistory();
+            } else {
+                alert('มีข้อผิดพลาด: ' + res.statusText);
+            }
+        }
+    }
+
+    // Load Data
+    function loadSummary() {
+        fetch('http://localhost:3000/api/finance/summary').then(r=>r.json()).then(d=>{
+            document.getElementById('sumIncome').innerText = (+d.income).toLocaleString();
+            document.getElementById('sumExpense').innerText = (+d.expense).toLocaleString();
+            document.getElementById('sumNet').innerText = (+d.net).toLocaleString();
+        });
+    }
+
+    function loadHistory() {
+        fetch('http://localhost:3000/api/finance/history').then(r=>r.json()).then(d=>{
+            const tb = document.getElementById('historyTable');
+            tb.innerHTML = '';
+            d.forEach(r => {
+                const date = new Date(r.created_at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+                const category = r.expense_category || r.type;
+                tb.innerHTML += `<tr><td>${date}</td><td>${r.description}</td><td>${category}</td><td style="color:${r.type=='income'?'green':'red'}">${(+r.amount).toLocaleString()}</td></tr>`;
+            });
+        });
+    }
+
+    // Initial load
+    loadSummary();
+    loadHistory();
+</script>
+</body>
+</html>
+            
+            <div class="card">
+                <h3>💸 บันทึกรายจ่าย (Expense)</h3>
+                <div class="expense-btn-group">
+                    <button class="exp-btn" onclick="selectExp('ซื้อปลา/พันธุ์ปลา')"><i class="fas fa-fish"></i> ค่าซื้อปลา</button>
+                    <button class="exp-btn" onclick="selectExp('ค่าไฟฟ้า/น้ำประปา')"><i class="fas fa-bolt"></i> ค่าไฟฟ้า</button>
+                    <button class="exp-btn" onclick="selectExp('เงินเดือนพนักงาน')"><i class="fas fa-users"></i> เงินเดือน</button>
+                    <button class="exp-btn" onclick="selectExp('ค่าบำรุงรักษา/อุปกรณ์')"><i class="fas fa-tools"></i> ค่าซ่อมบำรุง</button>
+                </div>
+                
+                <input type="text" id="expDesc" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)">
+                <input type="number" id="expAmount" placeholder="จำนวนเงิน (บาท)">
+                <button class="btn-save" onclick="saveExpense()">บันทึกรายจ่าย</button>
+            </div>
+
+            <div class="card">
+                <h3>🌙 ปิดระบบประจำวัน (09:00 - 22:00)</h3>
+                <p style="color: #666; font-size: 0.9em;">กดปุ่มนี้เมื่อสิ้นสุดวัน เพื่อบันทึกยอดสรุป</p>
+                <button class="btn-close-day" onclick="closeDay()">
+                    <i class="fas fa-lock"></i> สรุปปิดยอดวันนี้
+                </button>
+            </div>
+
+        </div>
+
+        <div class="right-col">
+            
+            <div class="summary-grid">
+                <div class="sum-box bg-green">
+                    <span>รายรับวันนี้</span>
+                    <span id="sumIncome" class="big-num">0</span>
+                </div>
+                <div class="sum-box bg-red">
+                    <span>รายจ่ายวันนี้</span>
+                    <span id="sumExpense" class="big-num">0</span>
+                </div>
+                <div class="sum-box bg-blue">
+                    <span>คงเหลือสุทธิ</span>
+                    <span id="sumNet" class="big-num">0</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3 style="margin:0; border:none;">📜 ประวัติการเงิน</h3>
+                    
+                    <div style="display:flex; gap:5px;">
+                        <input type="date" id="searchStart" style="padding:5px; width:auto; font-size:0.9em;">
+                        <span style="align-self:center;">ถึง</span>
+                        <input type="date" id="searchEnd" style="padding:5px; width:auto; font-size:0.9em;">
+                        <button onclick="searchHistory()" style="width:auto; padding:5px 15px; background:#2563eb; color:white; border:none; border-radius:4px; cursor:pointer;">ค้นหา</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto; max-height: 400px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>เวลา</th>
+                                <th>รายการ</th>
+                                <th>ประเภท</th>
+                                <th>จำนวน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable">
+                            <tr><td colspan="4" style="text-align:center;">กดค้นหาเพื่อดูข้อมูล...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="text-align:center; background:#f0f9ff; border:1px dashed #2563eb;">
+                <a href="assets.html" style="text-decoration:none; font-size:1.2em; font-weight:bold; color:#2563eb;">
+                    <i class="fas fa-boxes"></i> ไปที่หน้าทะเบียนทรัพย์สิน (Assets)
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // โหลดข้อมูลเมื่อเปิดหน้า
+        loadSummary();
+        loadHistory();
+
+        // ตั้งค่าวันที่เริ่มต้น (ต้นเดือน) และ สิ้นสุด (วันนี้)
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        
+        document.getElementById('searchEnd').valueAsDate = today;
+        document.getElementById('searchStart').valueAsDate = firstDay;
+
+        // 1. ฟังก์ชันเลือกหมวดรายจ่าย
+        function selectExp(text) {
+            document.getElementById('expDesc').value = text + ": ";
+            document.querySelectorAll('.exp-btn').forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        // 2. บันทึกรายจ่าย
+        async function saveExpense() {
+            const desc = document.getElementById('expDesc').value;
+            const amount = document.getElementById('expAmount').value;
+
+            if(!amount) return alert("กรุณาใส่จำนวนเงิน");
+
+            if(confirm(`ยืนยันบันทึกจ่าย: ${amount} บาท?`)) {
+                await fetch('http://localhost:3000/api/finance', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ type: 'expense', amount, description: desc })
+                });
+                
+                alert("บันทึกแล้ว");
+                document.getElementById('expDesc').value = '';
+                document.getElementById('expAmount').value = '';
+                loadSummary();
+                searchHistory();
+            }
+        }
+
+        // 3. ปิดยอดรายวัน
+        async function closeDay() {
+            if(confirm("ยืนยันการปิดยอดบัญชีของวันนี้? (ควรทำหลัง 22:00)")) {
+                const res = await fetch('http://localhost:3000/api/finance/close-day', { method: 'POST' });
+                const data = await res.json();
+                if(data.success) {
+                    alert("✅ ปิดยอดสำเร็จ! บันทึกลงฐานข้อมูลแล้ว");
+                }
+            }
+        }
+
+        // 4. โหลดสรุปยอด
+        async function loadSummary() {
+            const res = await fetch('http://localhost:3000/api/finance/summary');
+            const data = await res.json();
+            
+            document.getElementById('sumIncome').innerText = (+data.income).toLocaleString();
+            document.getElementById('sumExpense').innerText = (+data.expense).toLocaleString();
+            document.getElementById('sumNet').innerText = (+data.net).toLocaleString();
+        }
+
+        // 5. ค้นหาประวัติตามช่วงวันที่
+        async function searchHistory() {
+            const start = document.getElementById('searchStart').value;
+            const end = document.getElementById('searchEnd').value;
+
+            const res = await fetch(`http://localhost:3000/api/finance/search?start=${start}&end=${end}`);
+            const rows = await res.json();
+            
+            const tbody = document.getElementById('historyTable');
+            tbody.innerHTML = '';
+
+            if(rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">ไม่พบรายการในช่วงเวลานี้</td></tr>';
+                return;
+            }
+
+            rows.forEach(r => {
+                const date = new Date(r.created_at);
+                const timeStr = date.toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+                const dateStr = date.toLocaleDateString('th-TH');
+                
+                // ตกแต่งสี
+                const typeClass = r.type === 'income' ? 'amount-in' : 'amount-out';
+                const typeSign = r.type === 'income' ? '+' : '-';
+                const typeLabel = r.type === 'income' ? '<span style="background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px; font-size:0.8em;">รายรับ</span>' : '<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-size:0.8em;">รายจ่าย</span>';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><small style="color:#64748b">${dateStr}</small><br><b>${timeStr}</b></td>
+                        <td>${r.description || '-'}</td>
+                        <td>${typeLabel}</td>
+                        <td class="${typeClass}">${typeSign} ${Number(r.amount).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>

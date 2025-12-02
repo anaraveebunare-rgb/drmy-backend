@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr.Myland System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background: #f3f4f6; padding: 20px; color: #1f2937; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        /* Dashboard Cards (สรุปยอด) */
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; }
+        .stat-num { font-size: 2.5em; font-weight: bold; color: #2563eb; }
+        .stat-label { color: #6b7280; }
+        
+        .main-grid { display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+        .control-panel { display: flex; flex-direction: column; gap: 20px; }
+        
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card h3 { margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; color: #374151; }
+        
+        input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        
+        /* ปุ่มสีต่างๆ */
+        .btn-blue { background: #3b82f6; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-green { background: #10b981; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-red { background: #ef4444; color: white; border: none; font-weight: bold; cursor: pointer; }
+        
+        .feed-item { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+        .feed-item:first-child { background: #ecfdf5; border-radius: 6px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <h1 style="color: #111827; margin:0;">🎣 Dr.Myland Management</h1>
+        <span style="color: #6b7280;">ระบบบริหารจัดการบ่อตกปลา</span>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">👥 ลูกค้าในพื้นที่</div>
+            <div id="statPeople" class="stat-num">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">💰 ยอดเงินคงเหลือ</div>
+            <div id="statBalance" class="stat-num" style="color: #059669;">0 ฿</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">🏆 ปลาขึ้นบ่อล่าสุด</div>
+            <div id="statLastFish" style="font-size: 1.2em; font-weight: bold; margin-top: 15px; color: #d97706;">-</div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="control-panel">
+            
+            <div class="card" style="border-top: 4px solid #f59e0b;">
+                <h3>💸 ลงบัญชี (รับ/จ่าย)</h3>
+                <input type="text" id="finDesc" placeholder="รายการ (เช่น ค่าบัตร, ซื้อน้ำแข็ง)">
+                <input type="number" id="finAmount" placeholder="จำนวนเงิน">
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-green" onclick="addFinance('income')">+ รายรับ</button>
+                    <button class="btn-red" onclick="addFinance('expense')">- รายจ่าย</button>
+                </div>
+            </div>
+
+            <div class="card" style="border-top: 4px solid #3b82f6;">
+                <h3>📝 เช็คอินลูกค้า</h3>
+                <input type="text" id="custName" placeholder="ชื่อลูกค้า">
+                <button class="btn-blue" onclick="checkIn()">ยืนยันเข้าบ่อ</button>
+            </div>
+
+            <div class="card" style="border-top: 4px solid #10b981;">
+                <h3>🐟 บันทึกปลา</h3>
+                <label for="fishSelect" style="display: block; margin-bottom: 5px; font-size: 0.9em; color: #666;">ชนิดปลา</label>
+                <select id="fishSelect" aria-label="ชนิดปลา"><option>Loading...</option></select>
+                <input type="number" id="fishWeight" placeholder="น้ำหนัก (กก.)">
+                <input type="text" id="anglerName" placeholder="ชื่อคนตก">
+                <button class="btn-green" onclick="recordCatch()">บันทึกผลงาน</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📢 Live Feed (เหตุการณ์สด)</h3>
+            <div id="feedList">
+                <div style="padding:20px; text-align:center; color:#999;">รอดำเนินการ...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="border: 2px solid #ef4444; margin-top: 20px;">
+        <h3 style="color: #ef4444; display:flex; justify-content:space-between;">
+            🔔 รายการเรียกด่วน 
+            <span id="bellCount" style="background:red; color:white; padding:2px 8px; border-radius:10px; font-size:0.7em; display:none;">0</span>
+        </h3>
+        <div id="requestList" style="max-height: 300px; overflow-y: auto;">
+            <div style="text-align:center; color:#aaa; padding:20px;">ไม่มีรายการเรียก</div>
+        </div>
+    </div>
+</div>
+
+<script src="http://localhost:3000/socket.io/socket.io.js"></script>
+<script>
+    const socket = io("http://localhost:3000");
+
+    // --- โหลดข้อมูลเริ่มต้น ---
+    fetch('http://localhost:3000/api/fish')
+        .then(r => r.json())
+        .then(d => {
+            document.getElementById('fishSelect').innerHTML = d.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        });
+
+    // --- รับข้อมูล Real-time ---
+    
+    // 1. อัปเดตตัวเลข (คน + เงิน)
+    socket.on('stats-updated', (stats) => {
+        document.getElementById('statPeople').innerText = stats.people;
+        document.getElementById('statBalance').innerText = stats.balance.toLocaleString() + " ฿";
+    });
+
+    // 2. อัปเดตเมื่อมีปลาขึ้น
+    socket.on('new-catch', (data) => {
+        // อัปเดตช่อง "ปลาล่าสุด" ด้านบน
+        document.getElementById('statLastFish').innerText = `${data.fish_name} (${data.weight}กก.)`;
+        
+        // เพิ่มลงใน Feed
+        const html = `
+            <div class="feed-item">
+                <span>🐟 <b>${data.fish_name}</b> (${data.weight} กก.)</span>
+                <span style="color:#666;">โดย ${data.angler_name} @ ${data.time}</span>
+            </div>`;
+        const feed = document.getElementById('feedList');
+        feed.innerHTML = html + feed.innerHTML;
+    });
+
+    // --- ฟังก์ชันกดปุ่ม ---
+    
+    async function addFinance(type) {
+        const desc = document.getElementById('finDesc').value;
+        const amount = document.getElementById('finAmount').value;
+        if(!amount) return alert('ใส่จำนวนเงินด้วยครับ');
+
+        await fetch('http://localhost:3000/api/finance', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ type, amount, description: desc })
+        });
+        
+        // เคลียร์ช่อง
+        document.getElementById('finDesc').value = '';
+        document.getElementById('finAmount').value = '';
+        // แจ้งเตือนเล็กน้อย
+        alert(type === 'income' ? 'รับเงินเรียบร้อย 💰' : 'บันทึกจ่ายเรียบร้อย 💸');
+    }
+
+    async function checkIn() {
+        const name = document.getElementById('custName').value;
+        if(!name) return;
+        await fetch('http://localhost:3000/api/checkin', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ name })
+        });
+        document.getElementById('custName').value = '';
+    }
+
+    async function recordCatch() {
+        const fishId = document.getElementById('fishSelect').value;
+        const weight = document.getElementById('fishWeight').value;
+        const angler = document.getElementById('anglerName').value;
+        if(!weight) return;
+
+        await fetch('http://localhost:3000/api/catch', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ fish_id: fishId, weight, angler_name: angler })
+        });
+        alert('บันทึกปลาแล้ว! 🐟');
+        document.getElementById('fishWeight').value = '';
+    }
+
+    // ================== Digital Bell Service Requests ==================
+
+    // เสียงแจ้งเตือน (Digital Bell Sound)
+    const bellSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+
+    // 1. รับการแจ้งเตือนเรียกพนักงาน
+    socket.on('staff-alert', (req) => {
+        bellSound.play(); // ดัง ติ๊งหน่อง!
+        addRequestCard(req);
+    });
+
+    // 2. รับคำสั่งว่างานเสร็จแล้ว (ให้ลบออกจากจอ)
+    socket.on('request-completed', (id) => {
+        const el = document.getElementById(`req-${id}`);
+        if(el) el.remove();
+        checkEmpty();
+    });
+
+    // ฟังก์ชันสร้างการ์ดงาน
+    function addRequestCard(req) {
+        const list = document.getElementById('requestList');
+        
+        // ลบข้อความ "ไม่มีรายการ" ออก
+        if(list.innerText.includes('ไม่มีรายการ')) list.innerHTML = '';
+
+        const card = document.createElement('div');
+        card.id = `req-${req.id}`;
+        card.className = 'feed-item';
+        card.style.borderLeft = "5px solid #ef4444"; // แถบแดง
+        card.style.background = "#fff1f2";
+        
+        let icon = '🔔';
+        if(req.type === 'food') icon = '🍛';
+        if(req.request_type === 'food') icon = '🍛';
+        if(req.type === 'bait') icon = '🐟';
+        if(req.request_type === 'bait') icon = '🐟';
+        if(req.type === 'bill') icon = '💰';
+        if(req.request_type === 'bill') icon = '💰';
+
+        const location = req.location || req.location_name || 'ที่ไม่ระบุ';
+        const type = req.type || req.request_type || 'other';
+        const detail = req.detail || '';
+
+        card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+                <div style="flex:1;">
+                    <strong style="font-size:1.2em; color:#b91c1c;">${icon} ${location}</strong>
+                    <div style="color:#333;">${detail || getTypeName(type)}</div>
+                    <small style="color:#666;">เวลา ${req.time || new Date().toLocaleTimeString('th-TH')}</small>
+                </div>
+                <button onclick="completeJob(${req.id})" style="background:#10b981; color:white; border:none; padding:10px 15px; border-radius:8px; cursor:pointer; white-space:nowrap; margin-left:10px;">
+                    ✅ รับทราบ
+                </button>
+            </div>
+        `;
+        list.prepend(card); // แทรกบนสุด
+    }
+
+    function getTypeName(type) {
+        if(type=='food') return 'สั่งอาหาร/เครื่องดื่ม';
+        if(type=='bait') return 'สั่งเหยื่อ/อุปกรณ์';
+        if(type=='bill') return 'ขอเช็คบิล';
+        return 'เรียกพนักงานทั่วไป';
+    }
+
+    async function completeJob(id) {
+        await fetch('http://localhost:3000/api/service/complete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ id })
+        });
+    }
+
+    // โหลดงานค้างตอนเปิดจอ
+    fetch('http://localhost:3000/api/service/pending')
+        .then(r => r.json())
+        .then(rows => {
+            rows.forEach(r => {
+                r.time = new Date(r.created_at).toLocaleTimeString('th-TH');
+                addRequestCard(r);
+            });
+        })
+        .catch(err => console.log('Service API not available yet'));
+
+    function checkEmpty() {
+        const list = document.getElementById('requestList');
+        if(list.children.length === 0) list.innerHTML = '<div style="text-align:center; color:#aaa; padding:20px;">ไม่มีรายการเรียก</div>';
+    }
+</script>
+
+</body>
+</html>

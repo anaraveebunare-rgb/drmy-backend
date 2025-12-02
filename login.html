@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ Dr.Myland</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #10b981 100%); /* ไล่สีน้ำเงินไปเขียว */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            width: 350px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .logo-icon {
+            font-size: 50px;
+            background: -webkit-linear-gradient(#1e3a8a, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        h2 { margin: 10px 0 30px; color: #333; font-weight: 700; }
+        
+        .input-group { position: relative; margin-bottom: 20px; text-align: left; }
+        .input-group i { position: absolute; left: 15px; top: 14px; color: #aaa; }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: 0.3s;
+            font-family: 'Sarabun';
+        }
+        input:focus { border-color: #2563eb; outline: none; }
+        
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #2563eb, #10b981);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            transition: 0.3s;
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4); }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="logo-icon"><i class="fas fa-fish"></i></div>
+        <h2>Dr.Myland System</h2>
+        <div class="input-group">
+            <i class="fas fa-user"></i>
+            <input type="text" id="user" placeholder="ชื่อผู้ใช้ (admin)">
+        </div>
+        <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="pass" placeholder="รหัสผ่าน (1234)">
+        </div>
+        <button onclick="login()">เข้าสู่ระบบ</button>
+    </div>
+    <script>
+        async function login() {
+            const user = document.getElementById('user').value;
+            const pass = document.getElementById('pass').value;
+            const res = await fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: user, password: pass })
+            });
+            const data = await res.json();
+            if(data.success) {
+                // บันทึกข้อมูลลงเครื่องว่าล็อกอินแล้ว
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = 'admin.html'; // ไปหน้า Admin Dashboard
+            } else {
+                alert(data.message);
+            }
+        }
+        // กด Enter เพื่อล็อกอินได้
+        document.addEventListener('keypress', function (e) { if (e.key === 'Enter') login(); });
+    </script>
+</body>
+</html>
